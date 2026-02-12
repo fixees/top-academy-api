@@ -14,9 +14,10 @@ class AuthManager:
 
     async def login(self, username: str, password: str):
         payload = {
+            "application_key": APP_KEY,
+            "id_city": None,
             "username": username,
-            "password": password,
-            "application_key": APP_KEY
+            "password": password
         }
         try:
             data = await self._client._request("POST", "/auth/login", json=payload)
