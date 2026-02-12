@@ -1,4 +1,4 @@
-from src.top_academy_api.models.rating import GroupRating
+from ..models.rating import GroupRating
 
 
 class RatingEndpoints:
