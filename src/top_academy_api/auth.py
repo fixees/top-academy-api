@@ -1,12 +1,14 @@
-# src/top_academy_api/auth.py
+from typing import TYPE_CHECKING
 
 from .exceptions import TopAcademyAuthError
-from .client import TopAcademyClient
 from .config import APP_KEY
+
+if TYPE_CHECKING:
+    from .client import TopAcademyClient
 
 class AuthManager:
     """Менеджер авторизации"""
-    def __init__(self, client: TopAcademyClient):
+    def __init__(self, client: "TopAcademyClient"):
         self._client = client
         self.token: str | None = None
 

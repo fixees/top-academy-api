@@ -1,4 +1,4 @@
-from src.top_academy_api.models.schedule import ScheduleMonth, ScheduleDay
+from ..models.schedule import ScheduleDay, ScheduleMonth
 
 
 class ScheduleEndpoints:

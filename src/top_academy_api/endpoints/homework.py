@@ -1,4 +1,4 @@
-from src.top_academy_api.models.homework import HomeworkCounters
+from ..models.homework import HomeworkCounters
 
 
 class HomeworkEndpoints:
