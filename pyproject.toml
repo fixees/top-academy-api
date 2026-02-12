@@ -1,0 +1,18 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "top-academy-api"
+version = "0.0.1"
+authors = [
+ { name="fixees", email="vintsev8812@gmail.com" },
+]
+description = "неофициальный Python SDK для взаимодействия с API Top Academy. Предоставляет простой и интуитивный интерфейс для управления студентами, их профилями, успеваемостью и групповыми настройками."
+readme = "README.md"
+requires-python = ">=3.13.0"
+classifiers = [
+   "Programming Language :: Python :: 3",
+   "License :: OSI Approved :: MIT License",
+   "Operating System :: OS Independent",
+]
