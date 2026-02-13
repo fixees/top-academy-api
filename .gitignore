@@ -1,4 +1,4 @@
-/tests/main.py
+/examples/main.py
 .gitignore
 pyproject.toml
 .venv
@@ -6,3 +6,4 @@ pyproject.toml
 .git
 __pycache__
 dist
+tests/.env

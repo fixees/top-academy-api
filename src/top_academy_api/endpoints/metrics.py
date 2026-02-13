@@ -1,6 +1,6 @@
-from typing import Any
+from typing import Any, List
 
-from ..models.metrics import AverageGrade, AttendanceMetrics
+from ..models.metrics import AttendanceMetrics, AverageGradesMetrics
 
 
 class MetricsEndpoints:
@@ -14,6 +14,6 @@ class MetricsEndpoints:
         data = await self._client._request("GET", "/dashboard/chart/attendance")
         return AttendanceMetrics.model_validate(data)
 
-    async def get_average_grade(self) -> AverageGrade:
+    async def get_average_grade(self) -> AverageGradesMetrics:
         data = await self._client._request("GET", "/dashboard/chart/average-progress")
-        return AverageGrade.model_validate(data)
+        return AverageGradesMetrics.model_validate(data)

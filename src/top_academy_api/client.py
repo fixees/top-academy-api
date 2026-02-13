@@ -1,8 +1,9 @@
-import httpx
+import json, logging, httpx
 
 from . import config
 
 from .auth import AuthManager
+from .endpoints.auth import AuthEndpoints
 from .endpoints.user import UserEndpoints
 from .endpoints.schedule import ScheduleEndpoints
 from .endpoints.metrics import MetricsEndpoints
@@ -10,14 +11,23 @@ from .endpoints.rating import RatingEndpoints
 from .endpoints.homework import HomeworkEndpoints
 from .exceptions import TopAcademyError
 
+from .utils import sanitize_data
+
+logger = logging.getLogger("top_academy_api")
 
 class TopAcademyClient:
-    def __init__(self, base_url=config.BASE_URL, timeout=config.TIMEOUT):
+    def __init__(self,
+                 base_url=config.BASE_URL,
+                 timeout=config.TIMEOUT,
+                 logger: logging.Logger | None = None):
+
         self.base_url = base_url
         self.timeout = timeout
+        self.logger = logger
         self._client: httpx.AsyncClient | None = None
 
         # endpoints
+        self.auth: AuthEndpoints
         self.user: UserEndpoints | None = None
         self.schedule: ScheduleEndpoints | None = None
         self.metrics: MetricsEndpoints | None = None
@@ -25,10 +35,21 @@ class TopAcademyClient:
         self.homework: HomeworkEndpoints | None = None
 
     async def __aenter__(self):
-        self._client = httpx.AsyncClient(base_url=self.base_url, timeout=self.timeout)
+        self._client = httpx.AsyncClient(base_url=self.base_url,
+                                         timeout=self.timeout,
+                                         headers={
+                                            "accept": "application/json, text/plain, */*",
+                                            "content-type": "application/json",
+                                            "origin": "https://journal.top-academy.ru",
+                                            "referer": "https://journal.top-academy.ru/",
+                                            "authorization": "Bearer null",
+                                            "x-cache-client": "600",
+                                            "user-agent": "Mozilla/5.0",
+                                         })
         self.auth = AuthManager(self)
 
         # инициализация endpoints
+        self.authmanager = AuthEndpoints(self)
         self.user = UserEndpoints(self)
         self.schedule = ScheduleEndpoints(self)
         self.metrics = MetricsEndpoints(self)
@@ -39,10 +60,33 @@ class TopAcademyClient:
     async def __aexit__(self, exc_type, exc, tb):
         await self._client.aclose()
 
-    async def _request(self, method: str, endpoint: str, *, params=None, json=None) -> dict:
+    async def _request(self, method: str, endpoint: str, *, params=None, json_=None) -> dict:
         if not self._client:
             raise TopAcademyError("Client not initialized. Use 'async with TopAcademyClient()'")
 
-        response = await self._client.request(method, endpoint, params=params, json=json)
+        if self.logger:
+            self.logger.debug("REQUEST %s %s", method, endpoint)
+            if params:
+                self.logger.debug("Params: %s", params)
+            if json_:
+                safe_json = sanitize_data(json_)
+                self.logger.debug("JSON: %s", safe_json)
+
+        response = await self._client.request(method, endpoint, params=params, json=json_)
+
+        if self.logger:
+            self.logger.debug("Status: %s", response.status_code)
+
         response.raise_for_status()
-        return response.json()
+
+        data = response.json()
+
+        if self.logger:
+            safe_response = sanitize_data(data)
+            self.logger.debug(
+                "Response JSON:\n%s",
+                json.dumps(safe_response, indent=2, ensure_ascii=False)
+            )
+
+        return data
+

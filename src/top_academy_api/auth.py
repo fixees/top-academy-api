@@ -2,6 +2,7 @@ from typing import TYPE_CHECKING
 
 from .exceptions import TopAcademyAuthError
 from .config import APP_KEY
+from .models.auth import AuthLogin
 
 if TYPE_CHECKING:
     from .client import TopAcademyClient
@@ -10,30 +11,20 @@ class AuthManager:
     """Менеджер авторизации"""
     def __init__(self, client: "TopAcademyClient"):
         self._client = client
+
+        self.model: AuthLogin | None = None
         self.token: str | None = None
 
     async def login(self, username: str, password: str):
-        payload = {
-            "application_key": APP_KEY,
-            "id_city": None,
-            "username": username,
-            "password": password
-        }
-        try:
-            data = await self._client._request("POST", "/auth/login", json=payload)
-        except Exception as e:
-            raise TopAcademyAuthError(f"Ошибка авторизации: {e}")
 
-        token = data.get("access_token")
-        if not token:
-            raise TopAcademyAuthError("Не получили access_token")
-        self.token = token
+        self.model = await self._client.authmanager.login(APP_KEY, username, password)
 
-        # обновляем хедеры клиента
-        self._client._client.headers.update({"Authorization": f"Bearer {token}"})
+        self.token = self.model.access_token
 
     async def logout(self):
         if not self.token:
             return
-        await self._client._request("POST", "/auth/logout")
+
+        await self._client.authmanager.logout()
+
         self.token = None
