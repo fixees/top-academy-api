@@ -1,8 +1,6 @@
-from typing import List, Iterator, Optional
+from typing import List, Iterator
 
 from pydantic import BaseModel, RootModel
-
-from datetime import datetime
 
 
 class AttendanceItem(BaseModel):
@@ -13,8 +11,6 @@ class AttendanceItem(BaseModel):
 
 
 class AttendanceMetrics(RootModel):
-    root: List[AttendanceItem]
-
     root: List[AttendanceItem]
 
     def __iter__(self) -> Iterator[AttendanceItem]:

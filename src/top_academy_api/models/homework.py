@@ -1,12 +1,26 @@
-from typing import List, Optional
-from pydantic import BaseModel
+from typing import List, Optional, Iterator
+
+from pydantic import BaseModel, RootModel
+
 
 class HomeworkCounter(BaseModel):
-    type: str
-    count: int
+    counter_type: int
+    counter: int
 
-class HomeworkCounters(BaseModel):
-    counters: list[HomeworkCounter]
+class HomeworkCounters(RootModel[List[HomeworkCounter]]):
+    root: List[HomeworkCounter]
+
+    def __iter__(self) -> Iterator[HomeworkCounter]:
+        return iter(self.root)
+
+    def __getitem__(self, index) -> HomeworkCounter:
+        return self.root[index]
+
+    def __len__(self) -> int:
+        return len(self.root)
+
+    def __str__(self) -> str:
+        return str(self.root)
 
 class HomeworkStudentInfo(BaseModel):
     id: int

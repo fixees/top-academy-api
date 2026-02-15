@@ -1,6 +1,6 @@
-from typing import List, Optional
-from pathlib import Path
 import json
+from pathlib import Path
+from typing import List, Optional
 
 from ..models.homework import (
     HomeworkList,
@@ -15,11 +15,11 @@ class HomeworkEndpoints:
     def __init__(self, client: "TopAcademyClient"):
         self._client = client
 
-    async def get_homework_counters(self) -> HomeworkCounters:
+    async def get_counters(self) -> HomeworkCounters:
         data = await self._client._request("GET", "/count/homework")
         return HomeworkCounters.model_validate(data)
 
-    async def get_homework_info(self, id_: int) -> HomeworkItem:
+    async def get_info(self, id_: int) -> HomeworkItem:
         data = await self._client._request(
             "GET",
             "/homework/evaluation/operations/get",

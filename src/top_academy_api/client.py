@@ -1,16 +1,16 @@
-import json, logging, httpx
+import httpx
+import json
+import logging
 
 from . import config
-
 from .auth import AuthManager
 from .endpoints.auth import AuthEndpoints
-from .endpoints.user import UserEndpoints
-from .endpoints.schedule import ScheduleEndpoints
+from .endpoints.homework import HomeworkEndpoints
 from .endpoints.metrics import MetricsEndpoints
 from .endpoints.rating import RatingEndpoints
-from .endpoints.homework import HomeworkEndpoints
+from .endpoints.schedule import ScheduleEndpoints
+from .endpoints.user import UserEndpoints
 from .exceptions import TopAcademyError
-
 from .utils import sanitize_data
 
 logger = logging.getLogger("top_academy_api")
@@ -72,12 +72,15 @@ class TopAcademyClient:
                 safe_json = sanitize_data(json_)
                 self.logger.debug("JSON: %s", safe_json)
 
-        response = await self._client.request(method, endpoint, params=params, json=json_)
+
+        try:
+            response = await self._client.request(method, endpoint, params=params, json=json_)
+            response.raise_for_status()
+        except httpx.HTTPStatusError:
+            raise TopAcademyError("You Unauthorized!")
 
         if self.logger:
             self.logger.debug("Status: %s", response.status_code)
-
-        response.raise_for_status()
 
         data = response.json()
 
