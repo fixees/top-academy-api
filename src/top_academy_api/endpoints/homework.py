@@ -16,10 +16,37 @@ class HomeworkEndpoints:
         self._client = client
 
     async def get_counters(self) -> HomeworkCounters:
+        """
+        GET /count/homework.
+        Возвращает: список {counter_type: int, counter: int} — счётчики ДЗ.
+        Пример: [{"counter_type": 1, "counter": 23}, {"counter_type": 0, "counter": 20}, ...]
+        """
         data = await self._client._request("GET", "/count/homework")
         return HomeworkCounters.model_validate(data)
 
+    async def get_group_history(self, group_id: Optional[int] = None) -> list:
+        """
+        GET /homework/settings/group-history.
+        Опционально: group_id в query. Возвращает: история групп по домашним заданиям.
+        """
+        params = {"group_id": group_id} if group_id is not None else None
+        data = await self._client._request(
+            "GET",
+            "/homework/settings/group-history",
+            params=params,
+        )
+        return data if isinstance(data, list) else [data]
+
+    async def get_evaluation_tags(self) -> list:
+        """
+        GET /homework/evaluation/operations/get-tags.
+        Возвращает: список тегов для оценки ДЗ (структура из API).
+        """
+        data = await self._client._request("GET", "/homework/evaluation/operations/get-tags")
+        return data if isinstance(data, list) else [data]
+
     async def get_info(self, id_: int) -> HomeworkItem:
+        """GET /homework/evaluation/operations/get?id=... Возвращает: один элемент ДЗ (HomeworkItem)."""
         data = await self._client._request(
             "GET",
             "/homework/evaluation/operations/get",
@@ -28,10 +55,11 @@ class HomeworkEndpoints:
         return HomeworkItem.model_validate(data)
 
     async def has_material(self, id_: int) -> bool:
+        """POST /homework/operations/has-material. Возвращает: есть ли материал по ДЗ (bool)."""
         data = await self._client._request(
-            "GET",
+            "POST",
             "/homework/operations/has-material",
-            json={"id": id_},
+            json_={"id": id_},
         )
         return bool(data)
 
@@ -42,6 +70,10 @@ class HomeworkEndpoints:
         type_: int = 0,
         group_id: Optional[int] = None,
     ) -> HomeworkList:
+        """
+        GET /homework/operations/list?page=&status=&type=&group_id=.
+        Возвращает: список ДЗ (HomeworkList). Пагинация по 10, обход до 11 страницы.
+        """
 
         items: List[HomeworkItem] = []
 
@@ -69,7 +101,7 @@ class HomeworkEndpoints:
             if len(data) < 10:
                 break
 
-        return HomeworkList(items=items)
+        return HomeworkList(root=items)
 
 
     async def create_homework(
@@ -80,6 +112,10 @@ class HomeworkEndpoints:
         spent_hours: str = "00",
         spent_minutes: str = "00",
     ) -> HomeworkUploadResponse:
+        """
+        POST /homework/operations/create (multipart: id, answerText, spentTimeHour, spentTimeMin, file).
+        Возвращает: HomeworkUploadResponse (id, filename, file_path, mark, creation_time, stud_answer, auto_mark).
+        """
 
         files = {}
         data = {
@@ -109,6 +145,10 @@ class HomeworkEndpoints:
         comment: str = "",
         tags: Optional[List[str]] = None,
     ) -> HomeworkEvaluationResponse:
+        """
+        POST /homework/evaluation/operations/save (EvaluationHomeworkForm JSON).
+        Возвращает: HomeworkEvaluationResponse (id, id_dom_zad, id_stud, mark, comment, tags).
+        """
 
         payload = {
             "EvaluationHomeworkForm": json.dumps({

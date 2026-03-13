@@ -5,6 +5,23 @@ import logging
 from . import config
 from .auth import AuthManager
 from .endpoints.auth import AuthEndpoints
+from .endpoints.count import CountEndpoints
+from .endpoints.extra import (
+    ContactsEndpoints,
+    FeedbackEndpoints,
+    FilesEndpoints,
+    LibraryEndpoints,
+    NewsEndpoints,
+    PaymentEndpoints,
+    PortfolioEndpoints,
+    ProfileEndpoints,
+    ProgressEndpoints,
+    PublicEndpoints,
+    ReviewsEndpoints,
+    SettingsEndpoints,
+    SignalEndpoints,
+    StoryEndpoints,
+)
 from .endpoints.homework import HomeworkEndpoints
 from .endpoints.metrics import MetricsEndpoints
 from .endpoints.rating import RatingEndpoints
@@ -33,6 +50,21 @@ class TopAcademyClient:
         self.metrics: MetricsEndpoints | None = None
         self.rating: RatingEndpoints | None = None
         self.homework: HomeworkEndpoints | None = None
+        self.count: CountEndpoints | None = None
+        self.library: LibraryEndpoints | None = None
+        self.payment: PaymentEndpoints | None = None
+        self.profile: ProfileEndpoints | None = None
+        self.progress: ProgressEndpoints | None = None
+        self.portfolio: PortfolioEndpoints | None = None
+        self.settings_extra: SettingsEndpoints | None = None
+        self.contacts: ContactsEndpoints | None = None
+        self.reviews: ReviewsEndpoints | None = None
+        self.feedback: FeedbackEndpoints | None = None
+        self.news: NewsEndpoints | None = None
+        self.signal: SignalEndpoints | None = None
+        self.story: StoryEndpoints | None = None
+        self.public: PublicEndpoints | None = None
+        self.files: FilesEndpoints | None = None
 
     async def __aenter__(self):
         self._client = httpx.AsyncClient(base_url=self.base_url,
@@ -55,6 +87,21 @@ class TopAcademyClient:
         self.metrics = MetricsEndpoints(self)
         self.rating = RatingEndpoints(self)
         self.homework = HomeworkEndpoints(self)
+        self.count = CountEndpoints(self)
+        self.library = LibraryEndpoints(self)
+        self.payment = PaymentEndpoints(self)
+        self.profile = ProfileEndpoints(self)
+        self.progress = ProgressEndpoints(self)
+        self.portfolio = PortfolioEndpoints(self)
+        self.settings_extra = SettingsEndpoints(self)
+        self.contacts = ContactsEndpoints(self)
+        self.reviews = ReviewsEndpoints(self)
+        self.feedback = FeedbackEndpoints(self)
+        self.news = NewsEndpoints(self)
+        self.signal = SignalEndpoints(self)
+        self.story = StoryEndpoints(self)
+        self.public = PublicEndpoints(self)
+        self.files = FilesEndpoints(self)
         return self
 
     async def __aexit__(self, exc_type, exc, tb):

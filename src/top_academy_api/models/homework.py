@@ -54,8 +54,20 @@ class HomeworkItem(BaseModel):
     cover_image: Optional[str]
 
 
-class HomeworkList(BaseModel):
-    items: List[HomeworkItem]
+class HomeworkList(RootModel[List[HomeworkItem]]):
+    root: List[HomeworkItem]
+
+    def __iter__(self) -> Iterator[HomeworkItem]:
+        return iter(self.root)
+
+    def __getitem__(self, index) -> HomeworkItem:
+        return self.root[index]
+
+    def __len__(self) -> int:
+        return len(self.root)
+
+    def __str__(self) -> str:
+        return str(self.root)
 
 class HomeworkUploadResponse(BaseModel):
     id: int
