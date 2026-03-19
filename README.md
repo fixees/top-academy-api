@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Async](https://img.shields.io/badge/async-httpx-00b4ab.svg)](https://www.python-httpx.org/)
 
-Неофициальный асинхронный Python SDK для API [Top Academy](https://journal.top-academy.ru/) (msapi.top-academy.ru).  
+Неофициальный асинхронный Python SDK для API [ITTop Academy](https://journal.top-academy.ru/) (msapi.top-academy.ru).  
 Базовый URL API: `https://msapi.top-academy.ru/api/v2`.
 
 ---
@@ -250,7 +250,7 @@ asyncio.run(main())
 
 ## Зависимости
 
-- Python 3.10+
+- Python 3.11+
 - [httpx](https://www.python-httpx.org/)
 - [pydantic](https://docs.pydantic.dev/) 2.x
 
