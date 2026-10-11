@@ -67,11 +67,12 @@ class TopAcademyClient:
         self.files: FilesEndpoints | None = None
 
     async def __aenter__(self):
+        # Do not set a global Content-Type: application/json — it breaks multipart
+        # uploads (e.g. homework create). httpx sets it automatically for json=.
         self._client = httpx.AsyncClient(base_url=self.base_url,
                                          timeout=self.timeout,
                                          headers={
                                             "accept": "application/json, text/plain, */*",
-                                            "content-type": "application/json",
                                             "origin": "https://journal.top-academy.ru",
                                             "referer": "https://journal.top-academy.ru/",
                                             "authorization": "Bearer null",
@@ -107,7 +108,7 @@ class TopAcademyClient:
     async def __aexit__(self, exc_type, exc, tb):
         await self._client.aclose()
 
-    async def _request(self, method: str, endpoint: str, *, params=None, json_=None) -> dict:
+    async def _request(self, method: str, endpoint: str, *, params=None, json_=None, data=None):
         if not self._client:
             raise TopAcademyError("Client not initialized. Use 'async with TopAcademyClient()'")
 
@@ -119,9 +120,10 @@ class TopAcademyClient:
                 safe_json = sanitize_data(json_)
                 self.logger.debug("JSON: %s", safe_json)
 
-
         try:
-            response = await self._client.request(method, endpoint, params=params, json=json_)
+            response = await self._client.request(
+                method, endpoint, params=params, json=json_, data=data
+            )
             response.raise_for_status()
         except httpx.HTTPStatusError:
             raise TopAcademyError("You Unauthorized!")
@@ -129,14 +131,20 @@ class TopAcademyClient:
         if self.logger:
             self.logger.debug("Status: %s", response.status_code)
 
-        data = response.json()
+        if method.upper() == "HEAD" or response.status_code == 204 or not response.content:
+            data_out = {"ok": True, "status": response.status_code}
+        else:
+            try:
+                data_out = response.json()
+            except Exception:
+                data_out = {"ok": True, "status": response.status_code, "text": response.text[:500]}
 
         if self.logger:
-            safe_response = sanitize_data(data)
+            safe_response = sanitize_data(data_out)
             self.logger.debug(
                 "Response JSON:\n%s",
-                json.dumps(safe_response, indent=2, ensure_ascii=False)
+                json.dumps(safe_response, indent=2, ensure_ascii=False),
             )
 
-        return data
+        return data_out
 

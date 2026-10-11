@@ -43,3 +43,11 @@ class MetricsEndpoints:
         """
         data = await self._client._request("GET", "/dashboard/chart/average-progress")
         return AverageGradesMetrics.model_validate(data)
+
+    async def get_academic_performance(self) -> Any:
+        """GET /dashboard/progress/academic-performance."""
+        return await self._client._request("GET", "/dashboard/progress/academic-performance")
+
+    async def get_attendance_statistic(self) -> Any:
+        """GET /dashboard/progress/attendance-statistic."""
+        return await self._client._request("GET", "/dashboard/progress/attendance-statistic")

@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
-from typing import List, Optional
+from typing import Any, List, Optional
+
+import httpx
 
 from ..models.homework import (
     HomeworkList,
@@ -12,6 +14,9 @@ from ..models.homework import (
 
 
 class HomeworkEndpoints:
+    # Journal rejects answerText longer than 1024 characters.
+    DIARY_ANSWER_TEXT_MAX_LEN = 1024
+
     def __init__(self, client: "TopAcademyClient"):
         self._client = client
 
@@ -62,6 +67,14 @@ class HomeworkEndpoints:
             json_={"id": id_},
         )
         return bool(data)
+
+    async def delete_homework(self, id_: int) -> Any:
+        """POST /homework/operations/delete — удалить сдачу/черновик ДЗ."""
+        return await self._client._request(
+            "POST",
+            "/homework/operations/delete",
+            json_={"id": id_},
+        )
 
     async def list_homeworks(
         self,
@@ -117,25 +130,53 @@ class HomeworkEndpoints:
         Возвращает: HomeworkUploadResponse (id, filename, file_path, mark, creation_time, stud_answer, auto_mark).
         """
 
-        files = {}
+        clipped = (answer_text or "")[: self.DIARY_ANSWER_TEXT_MAX_LEN]
         data = {
             "id": str(id_),
-            "answerText": answer_text or "",
+            "answerText": clipped,
             "spentTimeHour": spent_hours,
             "spentTimeMin": spent_minutes,
         }
 
-        if file_path:
-            file = Path(file_path)
-            files["file"] = (file.name, file.open("rb"))
+        file_handle = None
+        try:
+            files = None
+            if file_path:
+                file = Path(file_path)
+                file_handle = file.open("rb")
+                suffix = file.suffix.lower()
+                if suffix == ".docx":
+                    mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                elif suffix == ".zip":
+                    mime = "application/zip"
+                else:
+                    mime = "application/octet-stream"
+                files = {
+                    "file": (
+                        file.name,
+                        file_handle,
+                        mime,
+                    )
+                }
 
-        response = await self._client._client.post(
-            "/homework/operations/create",
-            data=data,
-            files=files if files else None,
-        )
+            # Multipart must not carry a stale application/json Content-Type.
+            response = await self._client._client.post(
+                "/homework/operations/create",
+                data=data,
+                files=files,
+            )
+        finally:
+            if file_handle is not None:
+                file_handle.close()
 
-        response.raise_for_status()
+        if response.is_error:
+            detail = (response.text or "").strip()[:500]
+            raise httpx.HTTPStatusError(
+                f"{response.status_code} for url '{response.url}'"
+                + (f": {detail}" if detail else ""),
+                request=response.request,
+                response=response,
+            )
         return HomeworkUploadResponse.model_validate(response.json())
 
     async def rate_homework(

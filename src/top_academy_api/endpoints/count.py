@@ -37,3 +37,9 @@ class CountEndpoints:
         """
         data = await self._client._request("GET", "/count/homework")
         return HomeworkCounters.model_validate(data)
+
+    async def set_view_materials(self, payload: dict | None = None) -> Any:
+        """POST /count/set-view-materials — отметить материалы просмотренными."""
+        return await self._client._request(
+            "POST", "/count/set-view-materials", json_=payload or {}
+        )

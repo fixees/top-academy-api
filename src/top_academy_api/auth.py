@@ -21,6 +21,12 @@ class AuthManager:
 
         self.token = self.model.access_token
 
+    async def refresh(self, refresh_token: str):
+        """Обновить access_token через POST /auth/refresh."""
+        self.model = await self._client.authmanager.refresh(refresh_token)
+        self.token = self.model.access_token
+        return self.model
+
     async def logout(self):
         if not self.token:
             return

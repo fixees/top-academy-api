@@ -254,9 +254,33 @@ asyncio.run(main())
 - [httpx](https://www.python-httpx.org/)
 - [pydantic](https://docs.pydantic.dev/) 2.x
 
+## Тесты
+
+Юнит-тесты работают **без живого API** (HTTP мокается через [respx](https://lundberg.github.io/respx/)):
+
+```bash
+pip install -e ".[dev]"
+pytest -q
+```
+
+Покрытие:
+- `utils` (`sanitize_data`, `validate_date`)
+- pydantic-модели (auth/user/homework/schedule/metrics/rating)
+- `TopAcademyClient._request` (успех, HTTP-ошибки, сеть, логирование)
+- auth login/logout + заголовок Bearer
+- homework (пагинация, multipart create, rate form)
+- user / schedule / metrics / rating / count
+- smoke по extra-эндпоинтам (library, payment, profile, …)
+
+Ручной smoke против реального журнала (нужен `tests/.env` с `LOGIN` / `PASSWORD`):
+
+```bash
+python -m tests.manual.login_smoke
+```
+
 ## Локальный запуск без установки
 
-Проект использует `src/` layout. Для запуска скриптов из корня репозитория (например, `python tests/main.py`) добавлен `sitecustomize.py`, который подключает `src` в `PYTHONPATH`.
+Проект использует `src/` layout. Для запуска скриптов из корня репозитория добавлен `sitecustomize.py`, который подключает `src` в `PYTHONPATH`.
 
 ## Лицензия
 
