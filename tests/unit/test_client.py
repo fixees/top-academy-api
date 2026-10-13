@@ -7,8 +7,13 @@ import pytest
 import respx
 
 from top_academy_api import TopAcademyClient
-from top_academy_api.config import BASE_URL
-from top_academy_api.exceptions import TopAcademyError
+from top_academy_api.config import BASE_URL, UNAUTHORIZED_AUTHORIZATION, USER_AGENT
+from top_academy_api.exceptions import (
+    TopAcademyAuthError,
+    TopAcademyError,
+    TopAcademyRateLimit,
+    TopAcademyRequestError,
+)
 
 
 @pytest.mark.asyncio
@@ -47,11 +52,22 @@ async def test_request_success_returns_list(client, respx_mock):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("status", [401, 403, 404, 500])
-async def test_request_http_errors_become_unauthorized(client, respx_mock, status):
+@pytest.mark.parametrize(
+    "status,exc,match",
+    [
+        (401, TopAcademyAuthError, "You Unauthorized!"),
+        (403, TopAcademyAuthError, "You Unauthorized!"),
+        (404, TopAcademyRequestError, r"404:"),
+        (500, TopAcademyRequestError, r"500:"),
+        (429, TopAcademyRateLimit, None),
+    ],
+)
+async def test_request_http_errors_are_typed(client, respx_mock, status, exc, match):
     respx_mock.get("/fail").respond(status, json={"error": "x"})
-    with pytest.raises(TopAcademyError, match="You Unauthorized!"):
+    with pytest.raises(exc, match=match) as caught:
         await client._request("GET", "/fail")
+    assert caught.value.status_code == status
+    assert isinstance(caught.value, TopAcademyError)
 
 
 @pytest.mark.asyncio
@@ -83,7 +99,9 @@ async def test_logger_masks_sensitive_json(respx_mock, caplog):
 async def test_default_headers_on_enter(client):
     headers = {k.lower(): v for k, v in client._client.headers.items()}
     assert headers["origin"] == "https://journal.top-academy.ru"
-    assert headers["authorization"] == "Bearer null"
+    assert headers["authorization"] == UNAUTHORIZED_AUTHORIZATION
+    assert headers["user-agent"] == USER_AGENT
+    assert headers["x-cache-client"] == "600"
     assert str(client._client.base_url).rstrip("/") == BASE_URL.rstrip("/")
 
 

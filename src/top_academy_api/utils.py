@@ -1,5 +1,5 @@
 # src/top_academy_api/utils.py
-from datetime import datetime
+from datetime import date, datetime
 
 SENSITIVE_KEYS = {
     "password",
@@ -8,6 +8,7 @@ SENSITIVE_KEYS = {
     "refresh_token",
     "authorization",
     "token",
+    "application_key",
 }
 
 
@@ -32,3 +33,17 @@ def validate_date(date_str: str):
         datetime.strptime(date_str, "%Y-%m-%d")
     except ValueError:
         raise ValueError(f"Неправильный формат даты: {date_str}. Используйте YYYY-MM-DD")
+
+
+def normalize_date(value: str | datetime | date) -> str:
+    """Приводит дату к YYYY-MM-DD. datetime/date форматируются, str проверяется."""
+    if isinstance(value, datetime):
+        return value.strftime("%Y-%m-%d")
+    if isinstance(value, date):
+        return value.isoformat()
+    if not isinstance(value, str):
+        raise TypeError(
+            f"Дата должна быть str или datetime, получено {type(value).__name__}"
+        )
+    validate_date(value)
+    return value

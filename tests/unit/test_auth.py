@@ -54,7 +54,7 @@ async def test_logout_noop_without_token(client, respx_mock):
 
 
 @pytest.mark.asyncio
-async def test_logout_clears_token_keeps_header(authed_client, respx_mock):
+async def test_logout_clears_token_and_header(authed_client, respx_mock):
     route = respx_mock.post("/auth/logout").respond(200, json={})
     assert authed_client.auth.token is not None
 
@@ -62,8 +62,8 @@ async def test_logout_clears_token_keeps_header(authed_client, respx_mock):
 
     assert route.called
     assert authed_client.auth.token is None
-    # Текущее поведение SDK: header после logout не сбрасывается.
-    assert "access-token-abc" in authed_client._client.headers["Authorization"]
+    assert authed_client.auth.model is None
+    assert authed_client._client.headers["Authorization"] == "Bearer null"
 
 
 @pytest.mark.asyncio

@@ -23,10 +23,24 @@ def test_request_error_message():
     assert "slow down" in str(err)
 
 
+def test_auth_and_rate_limit_defaults():
+    auth = TopAcademyAuthError()
+    assert str(auth) == "You Unauthorized!"
+    assert auth.status_code is None
+    limit = TopAcademyRateLimit()
+    assert limit.status_code == 429
+    assert "Rate limit" in str(limit)
+
+
 def test_config_constants():
     assert config.BASE_URL.endswith("/api/v2")
     assert isinstance(config.APP_KEY, str) and len(config.APP_KEY) > 10
     assert config.TIMEOUT > 0
+    assert config.RETRY_COUNT >= 0
+    assert config.HOMEWORK_PAGE_SIZE == 10
+    assert config.HOMEWORK_MAX_PAGES == 10
+    assert config.ORIGIN.startswith("https://")
+    assert config.UNAUTHORIZED_AUTHORIZATION.startswith("Bearer")
 
 
 def test_package_exports_client():

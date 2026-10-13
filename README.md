@@ -27,11 +27,10 @@ pip install -e .
 ```python
 import asyncio
 from top_academy_api import TopAcademyClient
-from top_academy_api.config import APP_KEY
 
 async def main():
     async with TopAcademyClient() as client:
-        await client.auth.login(APP_KEY, "username", "password")
+        await client.auth.login("username", "password")
         user = await client.user.get_info()
         print(user.full_name)
         homeworks = await client.homework.list_homeworks(group_id=2)
@@ -39,6 +38,23 @@ async def main():
             print(hw.theme)
 
 asyncio.run(main())
+```
+
+`application_key` журнала подставляется по умолчанию (`config.APP_KEY`). Его и остальные параметры HTTP можно переопределить в конструкторе:
+
+```python
+async with TopAcademyClient(
+    base_url="https://msapi.top-academy.ru/api/v2",
+    timeout=15.0,
+    app_key="...",
+    origin="https://journal.top-academy.ru",
+    referer="https://journal.top-academy.ru/",
+    user_agent="Mozilla/5.0",
+    retry_count=2,
+    retry_backoff=0.15,
+    auto_refresh=True,
+) as client:
+    ...
 ```
 
 ---
@@ -51,7 +67,8 @@ asyncio.run(main())
 
 | Метод SDK | HTTP | Путь | Возвращает |
 |-----------|------|------|------------|
-| `login(app_key, username, password)` | POST | `/auth/login` | `AuthLogin`: `access_token`, `refresh_token`, `expires_in_refresh`, `expires_in_access`, `user_type`, `city_data` (id_city, prefix, name, timezone_name, ...), `user_role` |
+| `login(username, password, *, app_key=None)` | POST | `/auth/login` | `AuthLogin`: `access_token`, `refresh_token`, `expires_in_refresh`, `expires_in_access`, `user_type`, `city_data` (id_city, prefix, name, timezone_name, ...), `user_role`. `app_key` по умолчанию из клиента. Низкоуровневый `authmanager.login(app_key, username, password)` сохранён. |
+| `refresh(refresh_token)` | POST | `/auth/refresh` | `AuthLogin`; при 401 SDK сам вызывает refresh, если `auto_refresh=True` |
 | `logout()` | POST | `/auth/logout` | — |
 
 ---
@@ -266,7 +283,7 @@ pytest -q
 Покрытие:
 - `utils` (`sanitize_data`, `validate_date`)
 - pydantic-модели (auth/user/homework/schedule/metrics/rating)
-- `TopAcademyClient._request` (успех, HTTP-ошибки, сеть, логирование)
+- `TopAcademyClient._request` (успех, типизированные HTTP-ошибки, сеть, ретраи, auto-refresh, логирование)
 - auth login/logout + заголовок Bearer
 - homework (пагинация, multipart create, rate form)
 - user / schedule / metrics / rating / count
