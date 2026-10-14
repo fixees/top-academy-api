@@ -34,6 +34,3 @@ class AuthLogin(BaseModel):
         alias="city_data",
         description="Информация о городе, к которому привязан пользователь",
     )
-
-class AuthLogout(BaseModel):
-    pass

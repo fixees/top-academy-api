@@ -18,11 +18,13 @@ class AuthEndpoints:
 
         try:
             data = await self._client._request("POST", "/auth/login", json_=payload)
+        except TopAcademyAuthError:
+            raise
         except Exception as e:
-            raise TopAcademyAuthError("") from e
+            raise TopAcademyAuthError(str(e) or "You Unauthorized!") from e
 
         model: AuthLogin = AuthLogin.model_validate(data)
-        self._client._client.headers.update({"Authorization": f"Bearer {model.access_token}"})
+        self._client.set_authorization(model.access_token)
         return model
 
     async def logout(self) -> None:
@@ -39,7 +41,7 @@ class AuthEndpoints:
             json_={"refresh_token": refresh_token},
         )
         model = AuthLogin.model_validate(data)
-        self._client._client.headers.update({"Authorization": f"Bearer {model.access_token}"})
+        self._client.set_authorization(model.access_token)
         return model
 
     async def file_token(self, payload: Optional[dict[str, Any]] = None) -> Any:

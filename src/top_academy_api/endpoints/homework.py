@@ -2,8 +2,7 @@ import json
 from pathlib import Path
 from typing import Any, List, Optional
 
-import httpx
-
+from .. import config
 from ..models.homework import (
     HomeworkList,
     HomeworkItem,
@@ -12,10 +11,16 @@ from ..models.homework import (
     HomeworkEvaluationResponse,
 )
 
+_HOMEWORK_MIME_TYPES = {
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ".zip": "application/zip",
+    ".pdf": "application/pdf",
+}
+
 
 class HomeworkEndpoints:
     # Journal rejects answerText longer than 1024 characters.
-    DIARY_ANSWER_TEXT_MAX_LEN = 1024
+    DIARY_ANSWER_TEXT_MAX_LEN = config.HOMEWORK_ANSWER_MAX_LEN
 
     def __init__(self, client: "TopAcademyClient"):
         self._client = client
@@ -85,12 +90,14 @@ class HomeworkEndpoints:
     ) -> HomeworkList:
         """
         GET /homework/operations/list?page=&status=&type=&group_id=.
-        Возвращает: список ДЗ (HomeworkList). Пагинация по 10, обход до 11 страницы.
+        Возвращает: список ДЗ (HomeworkList). Пагинация по page_size, до max_pages.
         """
 
         items: List[HomeworkItem] = []
+        page_size = self._client.homework_page_size
+        max_pages = self._client.homework_max_pages
 
-        for page in range(page_start, 11):
+        for page in range(page_start, max_pages + 1):
             params = {
                 "page": page,
                 "status": status,
@@ -110,12 +117,10 @@ class HomeworkEndpoints:
             page_items = [HomeworkItem.model_validate(i) for i in data]
             items.extend(page_items)
 
-            # если вернулось меньше 10 — дальше страниц нет
-            if len(data) < 10:
+            if len(data) < page_size:
                 break
 
         return HomeworkList(root=items)
-
 
     async def create_homework(
         self,
@@ -130,7 +135,8 @@ class HomeworkEndpoints:
         Возвращает: HomeworkUploadResponse (id, filename, file_path, mark, creation_time, stud_answer, auto_mark).
         """
 
-        clipped = (answer_text or "")[: self.DIARY_ANSWER_TEXT_MAX_LEN]
+        max_len = self._client.homework_answer_max_len
+        clipped = (answer_text or "")[:max_len]
         data = {
             "id": str(id_),
             "answerText": clipped,
@@ -144,13 +150,7 @@ class HomeworkEndpoints:
             if file_path:
                 file = Path(file_path)
                 file_handle = file.open("rb")
-                suffix = file.suffix.lower()
-                if suffix == ".docx":
-                    mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                elif suffix == ".zip":
-                    mime = "application/zip"
-                else:
-                    mime = "application/octet-stream"
+                mime = _HOMEWORK_MIME_TYPES.get(file.suffix.lower(), "application/octet-stream")
                 files = {
                     "file": (
                         file.name,
@@ -159,8 +159,8 @@ class HomeworkEndpoints:
                     )
                 }
 
-            # Multipart must not carry a stale application/json Content-Type.
-            response = await self._client._client.post(
+            payload = await self._client._request(
+                "POST",
                 "/homework/operations/create",
                 data=data,
                 files=files,
@@ -169,15 +169,7 @@ class HomeworkEndpoints:
             if file_handle is not None:
                 file_handle.close()
 
-        if response.is_error:
-            detail = (response.text or "").strip()[:500]
-            raise httpx.HTTPStatusError(
-                f"{response.status_code} for url '{response.url}'"
-                + (f": {detail}" if detail else ""),
-                request=response.request,
-                response=response,
-            )
-        return HomeworkUploadResponse.model_validate(response.json())
+        return HomeworkUploadResponse.model_validate(payload)
 
     async def rate_homework(
         self,
@@ -202,10 +194,9 @@ class HomeworkEndpoints:
             })
         }
 
-        response = await self._client._client.post(
+        data = await self._client._request(
+            "POST",
             "/homework/evaluation/operations/save",
             data=payload,
         )
-
-        response.raise_for_status()
-        return HomeworkEvaluationResponse.model_validate(response.json())
+        return HomeworkEvaluationResponse.model_validate(data)

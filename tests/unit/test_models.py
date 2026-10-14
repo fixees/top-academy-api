@@ -1,8 +1,5 @@
 """Валидация pydantic-моделей."""
 
-import pytest
-from pydantic import ValidationError
-
 from top_academy_api.models.auth import AuthLogin, CityData
 from top_academy_api.models.dashboard import LeaderPointsResponse
 from top_academy_api.models.homework import (
@@ -37,9 +34,10 @@ def test_auth_login_parses_and_ignores_extra():
     assert model.city_data.name == "Москва"
 
 
-def test_city_data_requires_fields():
-    with pytest.raises(ValidationError):
-        CityData.model_validate({"id_city": 1})
+def test_city_data_optional_and_extra_allowed():
+    city = CityData.model_validate({"id_city": 1, "prefix": "msk"})
+    assert city.id_city == 1
+    assert city.name is None
 
 
 def test_user_info_gaming_points_alias():

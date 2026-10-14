@@ -76,9 +76,7 @@ class PaymentEndpoints:
     async def check_epay_link(self) -> Any:
         """HEAD /payment/epay/link."""
         try:
-            r = await self._client._client.request("HEAD", "/payment/epay/link")
-            r.raise_for_status()
-            return {"ok": True, "status": r.status_code}
+            return await self._client._request("HEAD", "/payment/epay/link")
         except Exception:
             return {"ok": False}
 
